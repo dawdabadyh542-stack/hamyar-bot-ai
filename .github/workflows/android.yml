@@ -1,0 +1,22 @@
+name: Build Hamyar Bot APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'hamyar-bot-android-project.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get repository
+        uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: |
+          unzip -o hamyar-bot-android-project.zip -d android-project
+          cp -a android-project/. .
+          rm -rf android-project
