@@ -27,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-            - name: Setup Android
+      - name: Setup Android
         uses: android-actions/setup-android@v3
 
       - name: Install Android packages
@@ -48,3 +48,4 @@ jobs:
         with:
           name: hamyar-bot-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+        
