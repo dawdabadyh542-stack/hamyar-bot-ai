@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>همیار بات</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Tahoma,Arial}
+header{background:#172438;padding:20px;text-align:center;border-bottom:1px solid #293b52}
+header h2{margin:0;color:#39d98a}
+header p{font-size:12px;color:#aab8ca}
+#chat{height:65vh;overflow-y:auto;padding:16px}
+.msg{padding:13px 15px;margin:12px 0;border-radius:15px;max-width:85%;line-height:2;white-space:pre-wrap}
+.user{background:#176b4a;margin-right:auto}
+.bot{background:#26364b;margin-left:auto}
+#bottom{position:fixed;bottom:0;left:0;right:0;background:#172438;padding:12px;display:flex;gap:8px}
+input{flex:1;min-width:0;background:#26364b;color:white;border:1px solid #40536b;border-radius:12px;padding:13px;font-size:15px}
+button{border:0;border-radius:12px;padding:12px;background:#19a957;color:white;font-size:16px}
+#mic{background:#315c91}
+</style>
+</head>
+<body>
+<header>
+<h2>همیار بات 🤖</h2>
+<p>دستیار هوشمند فارسی؛ متنی و صوتی</p>
+</header>
+
+<div id="chat">
+<div class="msg bot">سلام! من همیار بات هستم. چه کاری برات انجام بدم؟ 😊</div>
+</div>
+
+<div id="bottom">
+<input id="message" placeholder="پیامت رو بنویس..." />
+<button onclick="send()">ارسال</button>
+<button id="mic" onclick="listen()">🎤</button>
+</div>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("message");
+
+function addMessage(text,type){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+ return div;
+}
+
+async function send(){
+ const text=input.value.trim();
+ if(!text)return;
+ input.value="";
+ addMessage(text,"user");
+ const loading=addMessage("در حال فکر کردن...","bot");
+
+ try{
+  const response=await fetch("/api/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:text})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"خطا در دریافت پاسخ");
+  loading.textContent=data.reply;
+  speak(data.reply);
+ }catch(error){
+  loading.textContent="خطا: "+error.message;
+ }
+}
+
+function speak(text){
+ if(!("speechSynthesis" in window))return;
+ speechSynthesis.cancel();
+ const voice=new SpeechSynthesisUtterance(text);
+ voice.lang="fa-IR";
+ voice.rate=1;
+ speechSynthesis.speak(voice);
+}
+
+function listen(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Recognition){
+  alert("تشخیص صدای فارسی در این مرورگر پشتیبانی نمی‌شود.");
+  return;
+ }
+ const recognition=new Recognition();
+ recognition.lang="fa-IR";
+ recognition.onresult=(event)=>{
+  input.value=event.results[0][0].transcript;
+  send();
+ };
+ recognition.onerror=()=>alert("دسترسی میکروفون یا تشخیص صدا با مشکل روبه‌رو شد.");
+ recognition.start();
+}
+
+input.addEventListener("keydown",e=>{
+ if(e.key==="Enter")send();
+});
+</script>
+</body>
+</html>
