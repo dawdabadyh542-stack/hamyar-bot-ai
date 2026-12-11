@@ -3,58 +3,268 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#212121">
 <title>همیار بات</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Tahoma,Arial}
-header{background:#172438;padding:20px;text-align:center;border-bottom:1px solid #293b52}
-header h2{margin:0;color:#39d98a}
-header p{font-size:12px;color:#aab8ca}
-#chat{height:65vh;overflow-y:auto;padding:16px}
-.msg{padding:13px 15px;margin:12px 0;border-radius:15px;max-width:85%;line-height:2;white-space:pre-wrap}
-.user{background:#176b4a;margin-right:auto}
-.bot{background:#26364b;margin-left:auto}
-#bottom{position:fixed;bottom:0;left:0;right:0;background:#172438;padding:12px;display:flex;gap:8px}
-input{flex:1;min-width:0;background:#26364b;color:white;border:1px solid #40536b;border-radius:12px;padding:13px;font-size:15px}
-button{border:0;border-radius:12px;padding:12px;background:#19a957;color:white;font-size:16px}
-#mic{background:#315c91}
+:root{
+ --bg:#212121;--side:#171717;--panel:#2f2f2f;
+ --text:#f5f5f5;--muted:#aaa;--border:#444;
+ --accent:#19a957;
+}
+body.light{
+ --bg:#fff;--side:#f5f5f5;--panel:#eee;
+ --text:#222;--muted:#666;--border:#ddd;
+}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Tahoma,Arial,sans-serif;font-weight:bold;
+ height:100vh;overflow:hidden;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:flex;height:100vh;width:100%}
+.sidebar{
+ width:260px;background:var(--side);padding:15px;
+ display:flex;flex-direction:column;gap:12px;
+ border-left:1px solid var(--border);
+}
+.brand{font-size:23px;padding:12px 5px}
+.new-chat,.side-btn{
+ background:transparent;color:var(--text);
+ border:1px solid var(--border);border-radius:12px;
+ padding:13px;text-align:right;
+}
+.new-chat:hover,.side-btn:hover{background:var(--panel)}
+.history-title{color:var(--muted);font-size:13px;margin-top:12px}
+.history{overflow:auto;flex:1}
+.history-item{
+ padding:12px;border-radius:10px;cursor:pointer;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ font-size:14px;
+}
+.history-item:hover{background:var(--panel)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{
+ height:60px;display:flex;align-items:center;
+ justify-content:space-between;padding:0 18px;
+ border-bottom:1px solid var(--border);
+}
+.top-title{font-size:18px}
+.top-actions{display:flex;gap:8px}
+.icon-btn{
+ background:var(--panel);border:0;color:var(--text);
+ padding:9px 12px;border-radius:10px;
+}
+.chat{
+ flex:1;overflow-y:auto;padding:25px 15px;
+ display:flex;flex-direction:column;align-items:center;
+}
+.welcome{text-align:center;margin:auto 0 25px}
+.robot{
+ width:115px;height:115px;margin:0 auto 15px;
+ border-radius:35px;background:linear-gradient(145deg,#29d77a,#087c43);
+ display:flex;align-items:center;justify-content:center;
+ font-size:65px;box-shadow:0 10px 35px #0005;
+}
+.welcome h1{font-size:27px;margin:12px 0}
+.welcome p{color:var(--muted);font-size:14px}
+.messages{width:100%;max-width:800px}
+.message{
+ display:flex;margin:18px 0;gap:10px;align-items:flex-start;
+ line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.message.user{justify-content:flex-start}
+.message.bot{justify-content:flex-start}
+.avatar{
+ width:34px;height:34px;flex-shrink:0;
+ display:flex;align-items:center;justify-content:center;
+ background:var(--panel);border-radius:50%;
+}
+.bubble{
+ max-width:85%;padding:12px 16px;border-radius:17px;
+ background:var(--panel);font-weight:normal;
+}
+.user .bubble{background:#176b43;color:white}
+.composer-area{padding:10px 15px 20px}
+.composer{
+ max-width:800px;margin:auto;background:var(--panel);
+ border:1px solid var(--border);border-radius:20px;
+ padding:12px;display:flex;align-items:flex-end;gap:8px;
+}
+#messageInput{
+ flex:1;resize:none;max-height:150px;min-height:40px;
+ background:transparent;border:0;outline:0;color:var(--text);
+ padding:10px;line-height:1.7;
+}
+.send-btn{
+ background:var(--accent);color:white;border:0;
+ border-radius:12px;padding:12px 16px;
+}
+.tool-btn{
+ border:0;background:transparent;color:var(--text);
+ font-size:20px;padding:8px;
+}
+.notice{
+ max-width:800px;margin:9px auto 0;text-align:center;
+ color:var(--muted);font-size:11px;font-weight:normal;
+}
+#imageInput{display:none}
+.preview{
+ max-width:800px;margin:0 auto 8px;display:none;
+}
+.preview img{max-width:130px;border-radius:12px}
+.status{color:var(--muted);font-size:13px;margin:8px}
+@media(max-width:700px){
+ .sidebar{width:75px;padding:8px}
+ .brand{font-size:0;text-align:center}
+ .brand:first-letter{font-size:23px}
+ .new-chat{font-size:0;text-align:center}
+ .new-chat:after{content:"＋";font-size:22px}
+ .history-title{display:none}
+ .history-item{font-size:0;padding:12px 3px}
+ .history-item:before{content:"💬";font-size:17px}
+ .side-btn{font-size:0;text-align:center;padding:12px 3px}
+ .side-btn:after{content:"⚙️";font-size:17px}
+ .welcome h1{font-size:22px}
+ .chat{padding:15px 8px}
+ .composer-area{padding:8px}
+}
 </style>
 </head>
+
 <body>
-<header>
-<h2>همیار بات 🤖</h2>
-<p>دستیار هوشمند فارسی؛ متنی و صوتی</p>
-</header>
+<div class="app">
 
-<div id="chat">
-<div class="msg bot">سلام! من همیار بات هستم. چه کاری برات انجام بدم؟ 😊</div>
-</div>
+<aside class="sidebar">
+ <div class="brand">🤖 همیار بات</div>
+ <button class="new-chat" onclick="newChat()">＋ گفت‌وگوی جدید</button>
+ <div class="history-title">گفت‌وگوهای قبلی</div>
+ <div class="history" id="history"></div>
+ <button class="side-btn" onclick="clearHistory()">پاک کردن تاریخچه</button>
+</aside>
 
-<div id="bottom">
-<input id="message" placeholder="پیامت رو بنویس..." />
-<button onclick="send()">ارسال</button>
-<button id="mic" onclick="listen()">🎤</button>
+<main class="main">
+ <header class="topbar">
+  <div class="top-title">همیار بات</div>
+  <div class="top-actions">
+   <button class="icon-btn" onclick="toggleLanguage()">FA / EN</button>
+   <button class="icon-btn" onclick="toggleTheme()">☀️ / 🌙</button>
+  </div>
+ </header>
+
+ <section class="chat" id="chat">
+  <div class="welcome" id="welcome">
+   <div class="robot">🤖☝️</div>
+   <h1>من همیار بات هستم</h1>
+   <p>سلام! چه کاری می‌توانم برایت انجام بدهم؟</p>
+  </div>
+  <div class="messages" id="messages"></div>
+  <div class="status" id="status"></div>
+ </section>
+
+ <div class="composer-area">
+  <div class="preview" id="preview">
+   <img id="previewImage" alt="تصویر انتخاب‌شده">
+   <button class="tool-btn" onclick="removeImage()">✕</button>
+  </div>
+
+  <div class="composer">
+   <button class="tool-btn" title="انتخاب عکس" onclick="document.getElementById('imageInput').click()">📎</button>
+   <input type="file" id="imageInput" accept="image/*">
+   <button class="tool-btn" title="گفتار" onclick="startVoice()">🎙️</button>
+   <textarea id="messageInput" rows="1" placeholder="پیامت را بنویس..."></textarea>
+   <button class="send-btn" onclick="sendMessage()">➤</button>
+  </div>
+  <div class="notice">همیار بات ممکن است اشتباه کند؛ پاسخ‌های مهم را بررسی کن.</div>
+ </div>
+</main>
 </div>
 
 <script>
-const chat=document.getElementById("chat");
-const input=document.getElementById("message");
+const input=document.getElementById("messageInput");
+const messages=document.getElementById("messages");
+const historyBox=document.getElementById("history");
+const statusBox=document.getElementById("status");
 
-function addMessage(text,type){
- const div=document.createElement("div");
- div.className="msg "+type;
- div.textContent=text;
- chat.appendChild(div);
- chat.scrollTop=chat.scrollHeight;
- return div;
+let chats=JSON.parse(localStorage.getItem("hamyar_chats")||"[]");
+let currentChat=null;
+let selectedImage=null;
+let language="fa";
+
+function saveChats(){
+ localStorage.setItem("hamyar_chats",JSON.stringify(chats));
+ renderHistory();
 }
 
-async function send(){
+function newChat(){
+ currentChat=null;
+ messages.innerHTML="";
+ document.getElementById("welcome").style.display="block";
+ statusBox.textContent="";
+}
+
+function renderHistory(){
+ historyBox.innerHTML="";
+ chats.slice().reverse().forEach(chat=>{
+  const item=document.createElement("div");
+  item.className="history-item";
+  item.textContent=chat.title||"گفت‌وگوی جدید";
+  item.onclick=()=>openChat(chat.id);
+  historyBox.appendChild(item);
+ });
+}
+
+function openChat(id){
+ const chat=chats.find(c=>c.id===id);
+ if(!chat)return;
+ currentChat=id;
+ messages.innerHTML="";
+ document.getElementById("welcome").style.display="none";
+ chat.messages.forEach(m=>addMessage(m.text,m.role));
+}
+
+function addMessage(text,role){
+ document.getElementById("welcome").style.display="none";
+ const row=document.createElement("div");
+ row.className="message "+(role==="user"?"user":"bot");
+ const avatar=document.createElement("div");
+ avatar.className="avatar";
+ avatar.textContent=role==="user"?"👤":"🤖";
+ const bubble=document.createElement("div");
+ bubble.className="bubble";
+ bubble.textContent=text;
+ row.append(avatar,bubble);
+ messages.appendChild(row);
+ document.getElementById("chat").scrollTop=
+ document.getElementById("chat").scrollHeight;
+}
+
+async function sendMessage(){
  const text=input.value.trim();
  if(!text)return;
- input.value="";
+
+ if(selectedImage){
+  alert("انتخاب تصویر فعلاً فعال است، اما تحلیل تصویر هنوز به سرویس مخصوص نیاز دارد. فعلاً پیام متنی ارسال می‌شود.");
+ }
+
+ if(!currentChat){
+  currentChat=Date.now();
+  chats.push({
+   id:currentChat,
+   title:text.slice(0,35),
+   messages:[]
+  });
+ }
+
+ const chat=chats.find(c=>c.id===currentChat);
+ chat.messages.push({role:"user",text});
  addMessage(text,"user");
- const loading=addMessage("در حال فکر کردن...","bot");
+ input.value="";
+ input.style.height="40px";
+ saveChats();
+ statusBox.textContent="همیار بات در حال فکر کردن است...";
 
  try{
   const response=await fetch("/.netlify/functions/chat",{
@@ -62,43 +272,106 @@ async function send(){
    headers:{"Content-Type":"application/json"},
    body:JSON.stringify({message:text})
   });
+
   const data=await response.json();
+
   if(!response.ok)throw new Error(data.error||"خطا در دریافت پاسخ");
-  loading.textContent=data.reply;
-  speak(data.reply);
+
+  const reply=data.reply||"پاسخی دریافت نشد.";
+  chat.messages.push({role:"bot",text:reply});
+  addMessage(reply,"bot");
+  saveChats();
  }catch(error){
-  loading.textContent="خطا: "+error.message;
+  const errorText="خطا در اتصال: "+error.message;
+  addMessage(errorText,"bot");
+  chat.messages.push({role:"bot",text:errorText});
+  saveChats();
  }
-}
-
-function speak(text){
- if(!("speechSynthesis" in window))return;
- speechSynthesis.cancel();
- const voice=new SpeechSynthesisUtterance(text);
- voice.lang="fa-IR";
- voice.rate=1;
- speechSynthesis.speak(voice);
-}
-
-function listen(){
- const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!Recognition){
-  alert("تشخیص صدای فارسی در این مرورگر پشتیبانی نمی‌شود.");
-  return;
- }
- const recognition=new Recognition();
- recognition.lang="fa-IR";
- recognition.onresult=(event)=>{
-  input.value=event.results[0][0].transcript;
-  send();
- };
- recognition.onerror=()=>alert("دسترسی میکروفون یا تشخیص صدا با مشکل روبه‌رو شد.");
- recognition.start();
+ statusBox.textContent="";
 }
 
 input.addEventListener("keydown",e=>{
- if(e.key==="Enter")send();
+ if(e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
 });
+
+input.addEventListener("input",()=>{
+ input.style.height="40px";
+ input.style.height=Math.min(input.scrollHeight,150)+"px";
+});
+
+function toggleTheme(){
+ document.body.classList.toggle("light");
+ localStorage.setItem("hamyar_theme",
+ document.body.classList.contains("light")?"light":"dark");
+}
+
+if(localStorage.getItem("hamyar_theme")==="light"){
+ document.body.classList.add("light");
+}
+
+function toggleLanguage(){
+ language=language==="fa"?"en":"fa";
+ document.documentElement.lang=language;
+ document.documentElement.dir=language==="fa"?"rtl":"ltr";
+ input.placeholder=language==="fa"?"پیامت را بنویس...":"Write your message...";
+ document.querySelector(".welcome h1").textContent=
+ language==="fa"?"من همیار بات هستم":"I am Hamyar Bot";
+ document.querySelector(".welcome p").textContent=
+ language==="fa"?"سلام! چه کاری می‌توانم برایت انجام بدهم؟":"Hello! How can I help you?";
+}
+
+function clearHistory(){
+ if(!confirm("تمام گفت‌وگوهای ذخیره‌شده پاک شوند؟"))return;
+ chats=[];
+ saveChats();
+ newChat();
+}
+
+function startVoice(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  alert("تشخیص صدا در این مرورگر پشتیبانی نمی‌شود.");
+  return;
+ }
+ const recognition=new SpeechRecognition();
+ recognition.lang=language==="fa"?"fa-IR":"en-US";
+ recognition.interimResults=false;
+ recognition.onresult=e=>{
+  input.value=e.results[0][0].transcript;
+  sendMessage();
+ };
+ recognition.onerror=()=>alert("تشخیص صدا انجام نشد.");
+ recognition.start();
+}
+
+function removeImage(){
+ selectedImage=null;
+ document.getElementById("imageInput").value="";
+ document.getElementById("preview").style.display="none";
+}
+
+document.getElementById("imageInput").addEventListener("change",e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ if(!file.type.startsWith("image/")){
+  alert("لطفاً یک تصویر انتخاب کن.");
+  return;
+ }
+ selectedImage=file;
+ document.getElementById("previewImage").src=URL.createObjectURL(file);
+ document.getElementById("preview").style.display="block";
+});
+
+function speak(text){
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=language==="fa"?"fa-IR":"en-US";
+ speechSynthesis.speak(utterance);
+}
+
+renderHistory();
 </script>
 </body>
 </html>
