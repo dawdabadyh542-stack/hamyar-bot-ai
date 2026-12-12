@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#212121">
 <title>همیار بات</title>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 :root{
@@ -22,7 +24,7 @@ body{
  font-family:Tahoma,Arial,sans-serif;font-weight:bold;
  height:100vh;overflow:hidden;
 }
-button,input,textarea{font:inherit}
+button,input,textarea,select{font:inherit}
 button{cursor:pointer}
 .app{display:flex;height:100vh;width:100%}
 .sidebar{
@@ -47,15 +49,15 @@ button{cursor:pointer}
 .history-item:hover{background:var(--panel)}
 .main{flex:1;display:flex;flex-direction:column;min-width:0}
 .topbar{
- height:60px;display:flex;align-items:center;
- justify-content:space-between;padding:0 18px;
- border-bottom:1px solid var(--border);
+ min-height:60px;display:flex;align-items:center;
+ justify-content:space-between;padding:0 12px;
+ border-bottom:1px solid var(--border);gap:8px;
 }
 .top-title{font-size:18px}
-.top-actions{display:flex;gap:8px}
+.top-actions{display:flex;gap:6px;align-items:center}
 .icon-btn{
  background:var(--panel);border:0;color:var(--text);
- padding:9px 12px;border-radius:10px;
+ padding:9px 10px;border-radius:10px;
 }
 .chat{
  flex:1;overflow-y:auto;padding:25px 15px;
@@ -75,8 +77,6 @@ button{cursor:pointer}
  display:flex;margin:18px 0;gap:10px;align-items:flex-start;
  line-height:2;white-space:pre-wrap;overflow-wrap:anywhere;
 }
-.message.user{justify-content:flex-start}
-.message.bot{justify-content:flex-start}
 .avatar{
  width:34px;height:34px;flex-shrink:0;
  display:flex;align-items:center;justify-content:center;
@@ -96,7 +96,7 @@ button{cursor:pointer}
 #messageInput{
  flex:1;resize:none;max-height:150px;min-height:40px;
  background:transparent;border:0;outline:0;color:var(--text);
- padding:10px;line-height:1.7;
+ padding:10px;line-height:1.7;min-width:0;
 }
 .send-btn{
  background:var(--accent);color:white;border:0;
@@ -111,11 +111,35 @@ button{cursor:pointer}
  color:var(--muted);font-size:11px;font-weight:normal;
 }
 #imageInput{display:none}
-.preview{
- max-width:800px;margin:0 auto 8px;display:none;
-}
+.preview{max-width:800px;margin:0 auto 8px;display:none}
 .preview img{max-width:130px;border-radius:12px}
 .status{color:var(--muted);font-size:13px;margin:8px}
+.auth-screen{
+ position:fixed;inset:0;background:var(--bg);
+ z-index:20;display:flex;align-items:center;
+ justify-content:center;padding:20px;
+}
+.auth-box{
+ width:100%;max-width:390px;background:var(--panel);
+ border:1px solid var(--border);border-radius:20px;
+ padding:25px;text-align:center;
+}
+.auth-box h2{margin-top:0}
+.auth-box input{
+ width:100%;padding:14px;margin:8px 0;
+ border-radius:10px;border:1px solid var(--border);
+ background:var(--bg);color:var(--text);outline:none;
+}
+.auth-box button{
+ width:100%;padding:13px;margin-top:10px;
+ border:0;border-radius:10px;background:var(--accent);
+ color:white;
+}
+.auth-box .auth-switch{
+ background:transparent;color:var(--text);
+ border:1px solid var(--border);
+}
+.auth-error{color:#ff7777;font-size:13px;line-height:2}
 @media(max-width:700px){
  .sidebar{width:75px;padding:8px}
  .brand{font-size:0;text-align:center}
@@ -126,76 +150,231 @@ button{cursor:pointer}
  .history-item{font-size:0;padding:12px 3px}
  .history-item:before{content:"💬";font-size:17px}
  .side-btn{font-size:0;text-align:center;padding:12px 3px}
- .side-btn:after{content:"⚙️";font-size:17px}
+ .side-btn:after{content:"🗑️";font-size:17px}
  .welcome h1{font-size:22px}
  .chat{padding:15px 8px}
  .composer-area{padding:8px}
+ .top-title{font-size:15px}
+ .icon-btn{padding:8px 6px;font-size:12px}
 }
 </style>
 </head>
 
 <body>
-<div class="app">
 
-<aside class="sidebar">
- <div class="brand">🤖 همیار بات</div>
- <button class="new-chat" onclick="newChat()">＋ گفت‌وگوی جدید</button>
- <div class="history-title">گفت‌وگوهای قبلی</div>
- <div class="history" id="history"></div>
- <button class="side-btn" onclick="clearHistory()">پاک کردن تاریخچه</button>
-</aside>
-
-<main class="main">
- <header class="topbar">
-  <div class="top-title">همیار بات</div>
-  <div class="top-actions">
-   <button class="icon-btn" onclick="toggleLanguage()">FA / EN</button>
-   <button class="icon-btn" onclick="toggleTheme()">☀️ / 🌙</button>
-  </div>
- </header>
-
- <section class="chat" id="chat">
-  <div class="welcome" id="welcome">
-   <div class="robot">🤖☝️</div>
-   <h1>من همیار بات هستم</h1>
-   <p>سلام! چه کاری می‌توانم برایت انجام بدهم؟</p>
-  </div>
-  <div class="messages" id="messages"></div>
-  <div class="status" id="status"></div>
- </section>
-
- <div class="composer-area">
-  <div class="preview" id="preview">
-   <img id="previewImage" alt="تصویر انتخاب‌شده">
-   <button class="tool-btn" onclick="removeImage()">✕</button>
-  </div>
-
-  <div class="composer">
-   <button class="tool-btn" title="انتخاب عکس" onclick="document.getElementById('imageInput').click()">📎</button>
-   <input type="file" id="imageInput" accept="image/*">
-   <button class="tool-btn" title="گفتار" onclick="startVoice()">🎙️</button>
-   <textarea id="messageInput" rows="1" placeholder="پیامت را بنویس..."></textarea>
-   <button class="send-btn" onclick="sendMessage()">➤</button>
-  </div>
-  <div class="notice">همیار بات ممکن است اشتباه کند؛ پاسخ‌های مهم را بررسی کن.</div>
+<div class="auth-screen" id="authScreen">
+ <div class="auth-box">
+  <div class="robot">🤖</div>
+  <h2 id="authTitle">ورود به همیار بات</h2>
+  <input id="email" type="email" placeholder="ایمیل">
+  <input id="password" type="password" placeholder="رمز عبور">
+  <button id="authButton" onclick="handleAuth()">ورود</button>
+  <button class="auth-switch" id="switchButton" onclick="switchAuth()">
+   حساب کاربری ندارم؛ ثبت‌نام
+  </button>
+  <p class="auth-error" id="authError"></p>
  </div>
-</main>
+</div>
+
+<div class="app" id="app" style="display:none">
+ <aside class="sidebar">
+  <div class="brand">🤖 همیار بات</div>
+  <button class="new-chat" onclick="newChat()">＋ گفت‌وگوی جدید</button>
+  <div class="history-title">گفت‌وگوهای قبلی</div>
+  <div class="history" id="history"></div>
+  <button class="side-btn" onclick="clearHistory()">پاک کردن تاریخچه</button>
+ </aside>
+
+ <main class="main">
+  <header class="topbar">
+   <div class="top-title">همیار بات</div>
+   <div class="top-actions">
+    <select class="icon-btn" id="languageSelect" onchange="changeLanguage(this.value)">
+     <option value="fa">فارسی</option>
+     <option value="en">English</option>
+     <option value="tr">Türkçe</option>
+     <option value="ar">العربية</option>
+    </select>
+    <button class="icon-btn" onclick="toggleTheme()">☀️/🌙</button>
+    <button class="icon-btn" onclick="logout()">خروج</button>
+   </div>
+  </header>
+
+  <section class="chat" id="chat">
+   <div class="welcome" id="welcome">
+    <div class="robot">🤖☝️</div>
+    <h1>من همیار بات هستم</h1>
+    <p>سلام! چه کاری می‌توانم برایت انجام بدهم؟</p>
+   </div>
+   <div class="messages" id="messages"></div>
+   <div class="status" id="status"></div>
+  </section>
+
+  <div class="composer-area">
+   <div class="preview" id="preview">
+    <img id="previewImage" alt="تصویر انتخاب‌شده">
+    <button class="tool-btn" onclick="removeImage()">✕</button>
+   </div>
+   <div class="composer">
+    <button class="tool-btn" title="انتخاب عکس" onclick="document.getElementById('imageInput').click()">📎</button>
+    <input type="file" id="imageInput" accept="image/*">
+    <button class="tool-btn" title="گفتار" onclick="startVoice()">🎙️</button>
+    <textarea id="messageInput" rows="1" placeholder="پیامت را بنویس..."></textarea>
+    <button class="send-btn" onclick="sendMessage()">➤</button>
+   </div>
+   <div class="notice">همیار بات ممکن است اشتباه کند؛ پاسخ‌های مهم را بررسی کن.</div>
+  </div>
+ </main>
 </div>
 
 <script>
+const SUPABASE_URL = "https://iamhdfyomxrmwbauretd.supabase.co";
+const SUPABASE_KEY = "sb_publishable_asP9OX2eVV8TyDHPMdyR1Q_oaT9bGN2";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
 const input=document.getElementById("messageInput");
 const messages=document.getElementById("messages");
 const historyBox=document.getElementById("history");
 const statusBox=document.getElementById("status");
 
-let chats=JSON.parse(localStorage.getItem("hamyar_chats")||"[]");
+let user=null;
+let chats=[];
 let currentChat=null;
 let selectedImage=null;
-let language="fa";
+let language=localStorage.getItem("hamyar_language")||"fa";
+let isSignup=false;
+let busy=false;
 
-function saveChats(){
- localStorage.setItem("hamyar_chats",JSON.stringify(chats));
+function showAuthError(message){
+ document.getElementById("authError").textContent=message;
+}
+
+function switchAuth(){
+ isSignup=!isSignup;
+ document.getElementById("authTitle").textContent=
+  isSignup?"ثبت‌نام در همیار بات":"ورود به همیار بات";
+ document.getElementById("authButton").textContent=
+  isSignup?"ثبت‌نام":"ورود";
+ document.getElementById("switchButton").textContent=
+  isSignup?"قبلاً حساب دارم؛ ورود":"حساب کاربری ندارم؛ ثبت‌نام";
+ showAuthError("");
+}
+
+async function handleAuth(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ const button=document.getElementById("authButton");
+
+ if(!email||!password){
+  showAuthError("ایمیل و رمز عبور را وارد کن.");
+  return;
+ }
+ if(password.length<6){
+  showAuthError("رمز عبور باید حداقل ۶ حرف باشد.");
+  return;
+ }
+
+ button.disabled=true;
+ showAuthError("لطفاً صبر کن...");
+
+ try{
+  let result;
+
+  if(isSignup){
+   result=await db.auth.signUp({email,password});
+  }else{
+   result=await db.auth.signInWithPassword({email,password});
+  }
+
+  if(result.error)throw result.error;
+
+  if(isSignup&&!result.data.session){
+   showAuthError("ثبت‌نام انجام شد. ایمیل خود را برای تأیید بررسی کن.");
+   return;
+  }
+
+  user=result.data.user;
+  await startApp();
+
+ }catch(error){
+  showAuthError("خطا: "+error.message);
+ }finally{
+  button.disabled=false;
+ }
+}
+
+async function startApp(){
+ document.getElementById("authScreen").style.display="none";
+ document.getElementById("app").style.display="flex";
+ await loadChats();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ user=null;
+ chats=[];
+ currentChat=null;
+ messages.innerHTML="";
+ document.getElementById("app").style.display="none";
+ document.getElementById("authScreen").style.display="flex";
+}
+
+async function loadChats(){
+ statusBox.textContent="در حال دریافت گفتگوها...";
+
+ const {data,error}=await db
+  .from("conversations")
+  .select("*")
+  .eq("user_id",user.id)
+  .order("created_at",{ascending:false});
+
+ if(error){
+  statusBox.textContent="خطا در دریافت گفتگوها: "+error.message;
+  return;
+ }
+
+ chats=data||[];
  renderHistory();
+ newChat();
+ statusBox.textContent="";
+}
+
+async function createConversation(title){
+ const {data,error}=await db
+  .from("conversations")
+  .insert({user_id:user.id,title:title})
+  .select()
+  .single();
+
+ if(error)throw error;
+
+ chats.unshift(data);
+ currentChat=data.id;
+ renderHistory();
+}
+
+async function saveMessage(role,text){
+ const {error}=await db
+  .from("messages")
+  .insert({
+   conversation_id:currentChat,
+   role:role==="bot"?"assistant":"user",
+   content:text
+  });
+
+ if(error)throw error;
+}
+
+function renderHistory(){
+ historyBox.innerHTML="";
+ chats.forEach(chat=>{
+  const item=document.createElement("div");
+  item.className="history-item";
+  item.textContent=chat.title||"گفت‌وگوی جدید";
+  item.onclick=()=>openChat(chat.id);
+  historyBox.appendChild(item);
+ });
 }
 
 function newChat(){
@@ -205,68 +384,72 @@ function newChat(){
  statusBox.textContent="";
 }
 
-function renderHistory(){
- historyBox.innerHTML="";
- chats.slice().reverse().forEach(chat=>{
-  const item=document.createElement("div");
-  item.className="history-item";
-  item.textContent=chat.title||"گفت‌وگوی جدید";
-  item.onclick=()=>openChat(chat.id);
-  historyBox.appendChild(item);
- });
-}
-
-function openChat(id){
- const chat=chats.find(c=>c.id===id);
- if(!chat)return;
+async function openChat(id){
  currentChat=id;
  messages.innerHTML="";
  document.getElementById("welcome").style.display="none";
- chat.messages.forEach(m=>addMessage(m.text,m.role));
+ statusBox.textContent="در حال باز کردن گفتگو...";
+
+ const {data,error}=await db
+  .from("messages")
+  .select("*")
+  .eq("conversation_id",id)
+  .order("created_at",{ascending:true});
+
+ if(error){
+  statusBox.textContent="خطا: "+error.message;
+  return;
+ }
+
+ (data||[]).forEach(m=>{
+  addMessage(m.content,m.role==="user"?"user":"bot");
+ });
+
+ statusBox.textContent="";
 }
 
 function addMessage(text,role){
  document.getElementById("welcome").style.display="none";
  const row=document.createElement("div");
  row.className="message "+(role==="user"?"user":"bot");
+
  const avatar=document.createElement("div");
  avatar.className="avatar";
  avatar.textContent=role==="user"?"👤":"🤖";
+
  const bubble=document.createElement("div");
  bubble.className="bubble";
  bubble.textContent=text;
+
  row.append(avatar,bubble);
  messages.appendChild(row);
- document.getElementById("chat").scrollTop=
- document.getElementById("chat").scrollHeight;
+
+ const chatBox=document.getElementById("chat");
+ chatBox.scrollTop=chatBox.scrollHeight;
 }
 
 async function sendMessage(){
  const text=input.value.trim();
- if(!text)return;
+ if(!text||busy)return;
 
  if(selectedImage){
-  alert("انتخاب تصویر فعلاً فعال است، اما تحلیل تصویر هنوز به سرویس مخصوص نیاز دارد. فعلاً پیام متنی ارسال می‌شود.");
+  alert("انتخاب تصویر انجام شده، اما تحلیل تصویر هنوز فعال نیست.");
  }
 
- if(!currentChat){
-  currentChat=Date.now();
-  chats.push({
-   id:currentChat,
-   title:text.slice(0,35),
-   messages:[]
-  });
- }
-
- const chat=chats.find(c=>c.id===currentChat);
- chat.messages.push({role:"user",text});
- addMessage(text,"user");
+ busy=true;
  input.value="";
  input.style.height="40px";
- saveChats();
- statusBox.textContent="همیار بات در حال فکر کردن است...";
 
  try{
+  if(!currentChat){
+   await createConversation(text.slice(0,35));
+  }
+
+  addMessage(text,"user");
+  await saveMessage("user",text);
+
+  statusBox.textContent="همیار بات در حال فکر کردن است...";
+
   const response=await fetch("/.netlify/functions/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
@@ -278,16 +461,17 @@ async function sendMessage(){
   if(!response.ok)throw new Error(data.error||"خطا در دریافت پاسخ");
 
   const reply=data.reply||"پاسخی دریافت نشد.";
-  chat.messages.push({role:"bot",text:reply});
+
   addMessage(reply,"bot");
-  saveChats();
+  await saveMessage("bot",reply);
+
  }catch(error){
-  const errorText="خطا در اتصال: "+error.message;
+  const errorText="خطا در اتصال یا ذخیره‌سازی: "+error.message;
   addMessage(errorText,"bot");
-  chat.messages.push({role:"bot",text:errorText});
-  saveChats();
+ }finally{
+  statusBox.textContent="";
+  busy=false;
  }
- statusBox.textContent="";
 }
 
 input.addEventListener("keydown",e=>{
@@ -312,32 +496,81 @@ if(localStorage.getItem("hamyar_theme")==="light"){
  document.body.classList.add("light");
 }
 
-function toggleLanguage(){
- language=language==="fa"?"en":"fa";
- document.documentElement.lang=language;
- document.documentElement.dir=language==="fa"?"rtl":"ltr";
- input.placeholder=language==="fa"?"پیامت را بنویس...":"Write your message...";
- document.querySelector(".welcome h1").textContent=
- language==="fa"?"من همیار بات هستم":"I am Hamyar Bot";
- document.querySelector(".welcome p").textContent=
- language==="fa"?"سلام! چه کاری می‌توانم برایت انجام بدهم؟":"Hello! How can I help you?";
+const translations={
+ fa:{
+  placeholder:"پیامت را بنویس...",
+  welcome:"من همیار بات هستم",
+  greeting:"سلام! چه کاری می‌توانم برایت انجام بدهم؟",
+  direction:"rtl"
+ },
+ en:{
+  placeholder:"Write your message...",
+  welcome:"I am Hamyar Bot",
+  greeting:"Hello! How can I help you?",
+  direction:"ltr"
+ },
+ tr:{
+  placeholder:"Mesajını yaz...",
+  welcome:"Ben Hamyar Bot",
+  greeting:"Merhaba! Sana nasıl yardımcı olabilirim?",
+  direction:"ltr"
+ },
+ ar:{
+  placeholder:"اكتب رسالتك...",
+  welcome:"أنا همیار بات",
+  greeting:"مرحباً! كيف يمكنني مساعدتك؟",
+  direction:"rtl"
+ }
+};
+
+function changeLanguage(lang){
+ language=lang;
+ const t=translations[lang];
+
+ document.documentElement.lang=lang;
+ document.documentElement.dir=t.direction;
+ input.placeholder=t.placeholder;
+ document.querySelector(".welcome h1").textContent=t.welcome;
+ document.querySelector(".welcome p").textContent=t.greeting;
+
+ localStorage.setItem("hamyar_language",lang);
 }
 
-function clearHistory(){
- if(!confirm("تمام گفت‌وگوهای ذخیره‌شده پاک شوند؟"))return;
+document.getElementById("languageSelect").value=language;
+changeLanguage(language);
+
+async function clearHistory(){
+ if(!confirm("تمام گفت‌وگوهای حساب کاربری‌ات حذف شوند؟"))return;
+
+ const {error}=await db
+  .from("conversations")
+  .delete()
+  .eq("user_id",user.id);
+
+ if(error){
+  alert("خطا در حذف تاریخچه: "+error.message);
+  return;
+ }
+
  chats=[];
- saveChats();
+ currentChat=null;
+ renderHistory();
  newChat();
 }
 
 function startVoice(){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
  if(!SpeechRecognition){
   alert("تشخیص صدا در این مرورگر پشتیبانی نمی‌شود.");
   return;
  }
+
  const recognition=new SpeechRecognition();
- recognition.lang=language==="fa"?"fa-IR":"en-US";
+ recognition.lang=language==="fa"?"fa-IR":
+  language==="tr"?"tr-TR":
+  language==="ar"?"ar-SA":"en-US";
+
  recognition.interimResults=false;
  recognition.onresult=e=>{
   input.value=e.results[0][0].transcript;
@@ -356,22 +589,38 @@ function removeImage(){
 document.getElementById("imageInput").addEventListener("change",e=>{
  const file=e.target.files[0];
  if(!file)return;
+
  if(!file.type.startsWith("image/")){
   alert("لطفاً یک تصویر انتخاب کن.");
   return;
  }
+
  selectedImage=file;
  document.getElementById("previewImage").src=URL.createObjectURL(file);
  document.getElementById("preview").style.display="block";
 });
 
-function speak(text){
- const utterance=new SpeechSynthesisUtterance(text);
- utterance.lang=language==="fa"?"fa-IR":"en-US";
- speechSynthesis.speak(utterance);
+async function initialize(){
+ const {data,error}=await db.auth.getSession();
+
+ if(error){
+  showAuthError(error.message);
+  return;
+ }
+
+ if(data.session){
+  user=data.session.user;
+  await startApp();
+ }
 }
 
-renderHistory();
+db.auth.onAuthStateChange(async(event,session)=>{
+ if(event==="SIGNED_OUT"){
+  user=null;
+ }
+});
+
+initialize();
 </script>
 </body>
 </html>
