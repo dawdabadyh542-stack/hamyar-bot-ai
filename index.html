@@ -218,7 +218,9 @@ button{cursor:pointer}
    <div class="composer">
     <button class="tool-btn" title="انتخاب عکس" onclick="document.getElementById('imageInput').click()">📎</button>
     <input type="file" id="imageInput" accept="image/*">
-    <button class="tool-btn" title="گفتار" onclick="startVoice()">🎙️</button>
+    <button class="tool-btn" title="گفتار فارسی" onclick="startVoice()">🎙️</button>
+    <button class="tool-btn" title="ساخت تصویر" onclick="generateImageFromPrompt()">🎨</button>
+    <button class="tool-btn" title="جستجوی عکس در گوگل" onclick="searchGoogleImages()">🔎</button>
     <textarea id="messageInput" rows="1" placeholder="پیامت را بنویس..."></textarea>
     <button class="send-btn" onclick="sendMessage()">➤</button>
    </div>
@@ -408,24 +410,123 @@ async function openChat(id){
  statusBox.textContent="";
 }
 
-function addMessage(text,role){
+function addMessage(text,role,imageUrl=null){
  document.getElementById("welcome").style.display="none";
  const row=document.createElement("div");
  row.className="message "+(role==="user"?"user":"bot");
-
  const avatar=document.createElement("div");
  avatar.className="avatar";
  avatar.textContent=role==="user"?"👤":"🤖";
-
  const bubble=document.createElement("div");
  bubble.className="bubble";
  bubble.textContent=text;
-
+ if(imageUrl){
+  const img=document.createElement("img");
+  img.src=imageUrl;
+  img.alt="تصویر تولیدشده یا ارسال‌شده";
+  img.style.cssText="display:block;max-width:100%;width:auto;max-height:420px;border-radius:12px;margin-top:10px";
+  bubble.appendChild(img);
+ }
+ if(role==="bot" && text){
+  const speak=document.createElement("button");
+  speak.type="button"; speak.textContent="🔊 خواندن پاسخ";
+  speak.className="tool-btn"; speak.style.cssText="display:block;font-size:13px;margin-top:8px";
+  speak.onclick=()=>speakText(text);
+  bubble.appendChild(speak);
+ }
  row.append(avatar,bubble);
  messages.appendChild(row);
-
  const chatBox=document.getElementById("chat");
  chatBox.scrollTop=chatBox.scrollHeight;
+}
+function speakText(text){
+ if(!("speechSynthesis" in window)){alert("خواندن صدا در این مرورگر پشتیبانی نمی‌شود.");return;}
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=language==="fa"?"fa-IR":language==="tr"?"tr-TR":language==="ar"?"ar-SA":"en-US";
+ utterance.rate=0.95;
+ window.speechSynthesis.speak(utterance);
+}
+async function fileToBase64(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result).split(",")[1]);
+  reader.onerror=reject;
+  reader.readAsDataURL(file);
+ });
+}
+async function callChatFunction(payload){
+ const {data:{session},error}=await db.auth.getSession();
+ if(error||!session)throw new Error("نشست کاربری معتبر نیست؛ دوباره وارد شو.");
+ const response=await fetch("/.netlify/functions/chat",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({...payload,accessToken:session.access_token})
+ });
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"خطا در دریافت پاسخ");
+ return data;
+}
+async function ensureConversation(title){
+ if(!currentChat)await createConversation((title||"گفت‌وگوی جدید").slice(0,60));
+}
+async function sendMessage(){
+ const text=input.value.trim();
+ if((!text&&!selectedImage)||busy)return;
+ const userText=text||(selectedImage?"لطفاً این تصویر را تحلیل کن.":"");
+ busy=true; input.value=""; input.style.height="40px";
+ const imageFile=selectedImage;
+ removeImage();
+ addMessage(userText,"user");
+ statusBox.textContent="همیار بات در حال بررسی پیام است...";
+ try{
+  await ensureConversation(userText);
+  await saveMessage("user",userText);
+  const payload={message:userText};
+  if(imageFile){
+   if(imageFile.size>4*1024*1024)throw new Error("حجم تصویر باید کمتر از ۴ مگابایت باشد.");
+   payload.image={mimeType:imageFile.type||"image/jpeg",data:await fileToBase64(imageFile)};
+  }
+  const data=await callChatFunction(payload);
+  const reply=data.reply||"پاسخی دریافت نشد.";
+  addMessage(reply,"bot");
+  await saveMessage("bot",reply);
+  if(data.imageData){
+   const imageUrl="data:"+(data.imageMimeType||"image/png")+";base64,"+data.imageData;
+   addMessage("تصویر ساخته‌شده:", "bot", imageUrl);
+   await saveMessage("bot","[تصویر ساخته‌شده]");
+  }
+  const chat=chats.find(c=>c.id===currentChat);
+  if(chat && (!chat.title||chat.title==="گفت‌وگوی جدید")){
+   chat.title=userText.slice(0,45); renderHistory();
+   await db.from("conversations").update({title:chat.title}).eq("id",currentChat);
+  }
+ }catch(error){
+  addMessage("خطا: "+error.message,"bot");
+ }finally{statusBox.textContent="";busy=false;}
+}
+async function generateImageFromPrompt(){
+ const prompt=input.value.trim();
+ if(!prompt||busy){if(!prompt)alert("اول توضیح تصویر را بنویس.");return;}
+ busy=true; input.value=""; input.style.height="40px";
+ addMessage("🎨 ساخت تصویر: "+prompt,"user");
+ statusBox.textContent="در حال ساخت تصویر...";
+ try{
+  await ensureConversation("ساخت تصویر: "+prompt);
+  await saveMessage("user","ساخت تصویر: "+prompt);
+  const data=await callChatFunction({mode:"generate_image",message:prompt});
+  if(data.imageData){
+   const imageUrl="data:"+(data.imageMimeType||"image/png")+";base64,"+data.imageData;
+   addMessage(data.reply||"تصویر آماده شد.","bot",imageUrl);
+   await saveMessage("bot","[تصویر ساخته شد] "+prompt);
+  }else throw new Error(data.error||"تصویری از سرویس دریافت نشد.");
+ }catch(error){addMessage("خطا در ساخت تصویر: "+error.message,"bot");}
+ finally{statusBox.textContent="";busy=false;}
+}
+function searchGoogleImages(){
+ const query=input.value.trim();
+ if(!query){alert("موضوع عکس را در کادر پیام بنویس.");return;}
+ window.open("https://www.google.com/search?tbm=isch&q="+encodeURIComponent(query),"_blank","noopener");
 }
 
 async function sendMessage(){
