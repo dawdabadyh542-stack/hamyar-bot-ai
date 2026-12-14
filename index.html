@@ -440,11 +440,20 @@ async function sendMessage(){
  input.value="";
  input.style.height="40px";
 
- try{
-  if(!currentChat){
-   await createConversation(text.slice(0,35));
-  }
+ const {data:{session},error:sessionError}=await db.auth.getSession();
 
+if(sessionError || !session){
+  throw new Error("نشست کاربری معتبر نیست.");
+}
+
+const response=await fetch("/.netlify/functions/chat",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({
+    message:text,
+    accessToken:session.access_token
+  })
+});
   addMessage(text,"user");
   await saveMessage("user",text);
 
