@@ -65,35 +65,40 @@ exports.handler = async function (event) {
       .reverse()
       .join("\n\n");
 
-    const key = process.env.GROQ_API_KEY;
+    const key = process.env.GEMINI_API_KEY;
 
     if (!key) {
-      throw new Error("کلید هوش مصنوعی تنظیم نشده است.");
+      throw new Error("کلید Gemini تنظیم نشده است.");
     }
 
     const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
       {
         method: "POST",
         headers: {
-          "Authorization": "Bearer " + key,
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "x-goog-api-key": key
         },
         body: JSON.stringify({
-          model: "openai/gpt-oss-120b",
-          messages: [
-            {
-              role: "system",
-              content:
-                "تو همیار بات هستی؛ یک دستیار هوشمند فارسی‌زبان. دوستانه و دقیق پاسخ بده. از خاطرات قبلی کاربر برای حفظ پیوستگی گفتگو استفاده کن.\n\nخاطرات قبلی کاربر:\n" +
+          systemInstruction: {
+            parts: [{
+              text:
+                "تو همیار بات هستی؛ یک دستیار هوشمند فارسی‌زبان. " +
+                "مانند یک دستیار حرفه‌ای، دقیق، دوستانه و طبیعی پاسخ بده. " +
+                "پاسخ‌هایت را متناسب با سؤال کاربر کامل و مفید ارائه کن. " +
+                "از خاطرات قبلی برای حفظ پیوستگی گفتگو استفاده کن.\n\n" +
+                "خاطرات قبلی کاربر:\n" +
                 (memoryText || "هنوز خاطره‌ای ثبت نشده است.")
-            },
-            {
-              role: "user",
-              content: message
-            }
-          ],
-          max_completion_tokens: 1500
+            }]
+          },
+          contents: [{
+            role: "user",
+            parts: [{ text: message }]
+          }],
+          generationConfig: {
+            maxOutputTokens: 3000,
+            temperature: 0.8
+          }
         })
       }
     );
@@ -102,13 +107,18 @@ exports.handler = async function (event) {
 
     if (!response.ok) {
       throw new Error(
-        data.error?.message || "خطا در اتصال به هوش مصنوعی"
+        data.error?.message || "خطا در اتصال به Gemini"
       );
     }
 
-    const reply =
-      data.choices[0].message.content ||
-      "پاسخی دریافت نشد.";
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!reply) {
+      throw new Error("پاسخی از Gemini دریافت نشد.");
+    }
 
     const saveResponse = await fetch(
       SUPABASE_URL + "/rest/v1/memories",
@@ -144,6 +154,9 @@ exports.handler = async function (event) {
   } catch (error) {
     return {
       statusCode: 500,
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
         error: error.message || "خطای سرور"
       })
